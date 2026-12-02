@@ -19,9 +19,15 @@ calculates a Fast Fourier Transform spectrum, and reports acquisition statistics
 
 ## Repository layout
 
-- `firmware/firmware.ino` - ATmega328P firmware
+- `firmware/firmware.ino` - firmware setup and acquisition-mode orchestration
+- `firmware/config.h` - compile-time experiment settings and derived values
+- `firmware/protocol.h/.cpp` - binary packet header serialization
+- `firmware/peripherals.h/.cpp` - timer, ADC, and UART initialization
 - `firmware/.vscode/arduino.json` - Arduino VS Code board and port settings
-- `scope.py` - serial receiver and live plotting application
+- `scope.py` - Python application entry point
+- `balancoscopio/` - Python CLI configuration, packet decoding, acquisition
+  state, signal analysis, and plotting modules
+- `tests/` - Python protocol and analysis tests
 - `pyproject.toml` - Python dependencies
 - `uv.lock` - locked Python environment
 
@@ -42,8 +48,7 @@ that range.
 
 ## Firmware configuration
 
-Firmware settings are compile-time constants at the top of
-`firmware/firmware.ino`:
+Firmware settings are compile-time constants in `firmware/config.h`:
 
 ```cpp
 constexpr bool BURST = true;

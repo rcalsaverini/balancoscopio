@@ -1,0 +1,1 @@
+"""Balançoscópio host application."""
