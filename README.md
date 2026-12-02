@@ -78,20 +78,23 @@ sample rate = 16,000,000 / (14 * PRESCALER)
 
 ### Upload the firmware
 
-Compile and upload with `arduino-cli`:
+Compile and upload with `make`:
 
 ```sh
-arduino-cli compile \
-  -b arduino:avr:nano:cpu=atmega328 firmware
-
-arduino-cli upload \
-  -p /dev/cu.usbserial-10 \
-  -b arduino:avr:nano:cpu=atmega328 firmware
+make compile
+make upload
 ```
 
-Replace `/dev/cu.usbserial-10` with the port assigned to the Arduino. The
-checked-in VS Code Arduino configuration also targets ATmega328P Nano boards,
-but its port setting may need to be updated in
+The Makefile defaults to an ATmega328P Nano and `/dev/cu.usbserial-10`. Override
+these when needed:
+
+```sh
+make upload PORT=/dev/cu.usbmodem1101
+make compile FQBN=arduino:avr:nano:cpu=atmega328
+```
+
+The checked-in VS Code Arduino configuration also targets ATmega328P Nano
+boards, but its port setting may need to be updated in
 `firmware/.vscode/arduino.json`.
 
 You can also use the Arduino IDE: open `firmware/firmware.ino`, select
