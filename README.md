@@ -1,0 +1,145 @@
+# Balançoscópio
+
+Balançoscópio is a compact oscilloscope and spectrum analyzer built from an
+Arduino Nano/ATmega328P and a Python host application.
+
+The firmware samples analog input A0 and sends binary packets over UART. The
+Python application decodes those packets, displays the time-domain waveform,
+calculates a Fast Fourier Transform spectrum, and reports acquisition statistics.
+
+## Features
+
+- 8-bit ADC samples from Arduino pin A0
+- Burst or continuous acquisition modes
+- 1 MHz UART transport
+- Time-domain voltage plot
+- Frequency-domain FFT plot with interpolated peak frequency
+- Packet sequence, timing, jitter, and checksum diagnostics
+- Configurable reference voltage, window size, frequency limit, port, and baud rate
+
+## Repository layout
+
+- `firmware/firmware.ino` - ATmega328P firmware
+- `firmware/.vscode/arduino.json` - Arduino VS Code board and port settings
+- `scope.py` - serial receiver and live plotting application
+- `pyproject.toml` - Python dependencies
+- `uv.lock` - locked Python environment
+
+## Hardware
+
+- Arduino Nano or compatible board based on the ATmega328P
+- 16 MHz clock
+- Analog input: pin A0
+- Internal firmware test-signal output: pin D9
+- UART/USB serial connection
+
+Connect the signal to A0. The firmware uses pin D9 as a 1 kHz test-signal
+output by default. It also configures A0 for an AVCC reference voltage.
+
+Start with voltages within the Arduino input range (approximately 0 to 5 V).
+Use an appropriate voltage divider or attenuation circuit for signals outside
+that range.
+
+## Firmware configuration
+
+Firmware settings are compile-time constants at the top of
+`firmware/firmware.ino`:
+
+```cpp
+constexpr bool BURST = true;
+constexpr uint16_t PRESCALER = 16;
+constexpr uint32_t SIGNAL_FREQ = 1000;
+constexpr uint32_t BAUD = 1000000;
+```
+
+- `BURST`: `true` collects a fixed block of 1024 samples; `false` streams blocks
+  of 256 samples continuously.
+- `PRESCALER`: ADC clock prescaler. Supported values are 16, 32, 64, and 128.
+- `SIGNAL_FREQ`: frequency generated on D9 by Timer1.
+- `BAUD`: UART baud rate. It must match `scope.py --baud`.
+
+The ADC sample rate is calculated as:
+
+```text
+sample rate = 16,000,000 / (14 * PRESCALER)
+```
+
+| ADC prescaler | Approximate sample rate |
+| --- | --- |
+| 16 | 71.43 kS/s |
+| 32 | 35.71 kS/s |
+| 64 | 17.86 kS/s |
+| 128 | 8.93 kS/s |
+
+### Upload the firmware
+
+Compile and upload with `arduino-cli`:
+
+```sh
+arduino-cli compile \
+  -b arduino:avr:nano:cpu=atmega328 firmware
+
+arduino-cli upload \
+  -p /dev/cu.usbserial-10 \
+  -b arduino:avr:nano:cpu=atmega328 firmware
+```
+
+Replace `/dev/cu.usbserial-10` with the port assigned to the Arduino. The
+checked-in VS Code Arduino configuration also targets ATmega328P Nano boards,
+but its port setting may need to be updated in
+`firmware/.vscode/arduino.json`.
+
+You can also use the Arduino IDE: open `firmware/firmware.ino`, select
+**Arduino Nano**, processor **ATmega328P**, choose the serial port, and upload.
+
+## Python application
+
+The host application requires Python 3.14 or newer.
+
+Using `uv`:
+
+```sh
+uv sync
+uv run python scope.py
+```
+
+The application uses `/dev/cu.usbserial-10` by default on macOS. Pass
+`--port` to override it.
+
+On macOS, serial devices commonly appear as `/dev/cu.usbserial-*` or
+`/dev/cu.usbmodem*`. On Linux, they are usually `/dev/ttyUSB0` or
+`/dev/ttyACM0`. Replace the port with the one assigned to the Arduino.
+
+Without `uv`, create an environment and install the dependencies from
+`pyproject.toml`:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install matplotlib numpy pyserial
+python scope.py --port /dev/cu.usbserial-10
+```
+
+## Command-line options
+
+```text
+--port PORT       Serial device (default: /dev/cu.usbserial-10)
+--baud BAUD       UART baud rate (default: 1000000)
+--vref VOLTS      ADC reference voltage (default: 5.0)
+--window-ms MS    Time-domain window in milliseconds (default: 5)
+--max-freq HZ     Maximum frequency displayed in the spectrum (default: 20000)
+```
+
+Example:
+
+```sh
+uv run python scope.py \
+  --port /dev/cu.usbserial-10 \
+  --baud 1000000 \
+  --vref 5.0 \
+  --window-ms 5 \
+  --max-freq 20000
+```
+
+For a stable voltage conversion, set `--vref` to the actual voltage present at
+the ADC reference pin.
