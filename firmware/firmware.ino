@@ -1,4 +1,5 @@
 #include "config.h"
+#include "acquisition_logic.h"
 #include "peripherals.h"
 #include "protocol.h"
 
@@ -8,39 +9,25 @@ uint8_t active = 0;
 uint16_t txPosition = HEADER_SIZE + N;
 uint8_t txBuffer = 0;
 uint8_t sampleIndex = 0;
-uint16_t elapsed = 0;
-uint16_t late = 0;
 uint16_t sampleSum = 0;
-uint8_t previousTick = 0;
-bool sampleSeen = false;
-
-static inline void accountSample(uint8_t now, bool first) {
-    if (!first || (!BURST && sampleSeen)) {
-        uint8_t interval = now - previousTick;
-        if (!first) {
-            elapsed += interval;
-        }
-        if (uint16_t(interval) * 128U > 3U * PERIOD_CYCLES) {
-            ++late;
-        }
-    }
-    previousTick = now;
-    sampleSeen = true;
-}
+SampleTiming sampleTiming;
 
 void captureBurst() {
-    elapsed = late = sampleSum = 0;
+    sampleTiming.elapsedTicks = sampleTiming.lateIntervals = sampleSum = 0;
     startADC();
     for (uint16_t i = 0; i < N; ++i) {
         while (!(ADCSRA & _BV(ADIF))) {}
         uint8_t now = TCNT0;
         uint8_t value = readADC();
         packet[0][HEADER_SIZE + i] = value;
-        accountSample(now, i == 0);
+        accountSample(sampleTiming, now, i == 0, BURST, PERIOD_CYCLES);
         sampleSum += value;
     }
     ADCSRA = 0;
-    finishHeader(packet[0], sequence++, elapsed, late, sampleSum);
+    finishHeader(
+        packet[0], sequence++, sampleTiming.elapsedTicks,
+        sampleTiming.lateIntervals, sampleSum
+    );
     UCSR0A = _BV(U2X0) | _BV(TXC0);
     for (uint16_t i = 0; i < HEADER_SIZE + N; ++i) {
         while (!(UCSR0A & _BV(UDRE0))) {}
@@ -66,18 +53,21 @@ void loop() {
     if (ADCSRA & _BV(ADIF)) {
         uint8_t now = TCNT0;
         uint8_t value = readADC();
-        accountSample(now, sampleIndex == 0);
+        accountSample(sampleTiming, now, sampleIndex == 0, BURST, PERIOD_CYCLES);
         packet[active][HEADER_SIZE + sampleIndex] = value;
         sampleSum += value;
         if (++sampleIndex == 0) {
             uint32_t completedSequence = sequence++;
             if (txPosition == HEADER_SIZE + N) {
-                finishHeader(packet[active], completedSequence, elapsed, late, sampleSum);
+                finishHeader(
+                    packet[active], completedSequence, sampleTiming.elapsedTicks,
+                    sampleTiming.lateIntervals, sampleSum
+                );
                 txBuffer = active;
                 active ^= 1;
                 txPosition = 0;
             }
-            elapsed = late = sampleSum = 0;
+            sampleTiming.elapsedTicks = sampleTiming.lateIntervals = sampleSum = 0;
         }
     }
 

@@ -10,12 +10,12 @@ class FakeSerial:
         self.data = bytearray(data)
 
     @property
-    def in_waiting(self):
+    def in_waiting(self) -> int:
         return len(self.data)
 
-    def read(self, count):
-        result = bytes(self.data[:count])
-        del self.data[:count]
+    def read(self, size: int = 1) -> bytes:
+        result = bytes(self.data[:size])
+        del self.data[:size]
         return result
 
 

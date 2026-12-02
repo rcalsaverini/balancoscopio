@@ -22,11 +22,11 @@ class AcquisitionStats:
 class AcquisitionState:
     def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.samples = deque(maxlen=16384)
+        self.samples: deque[int] = deque(maxlen=16384)
         self.stats = AcquisitionStats()
-        self._previous_sequence = None
-        self._configuration = None
-        self._count = 0
+        self._previous_sequence: int | None = None
+        self._configuration: tuple[int, int] | None = None
+        self._count: int = 0
         self._started = time.monotonic()
 
     def record_bad_packet(self) -> None:
@@ -79,6 +79,6 @@ class AcquisitionState:
             self.stats.error = str(error)
             self.samples.clear()
 
-    def snapshot(self):
+    def snapshot(self) -> tuple[bytes, AcquisitionStats]:
         with self.lock:
             return bytes(self.samples), AcquisitionStats(**vars(self.stats))

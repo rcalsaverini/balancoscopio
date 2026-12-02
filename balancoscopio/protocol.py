@@ -1,6 +1,7 @@
 import struct
+import threading
 from dataclasses import dataclass
-from typing import Iterator
+from typing import Iterator, Protocol
 
 
 MAGIC = b"\xba\x1a\xc0\x54"
@@ -17,7 +18,16 @@ class Packet:
     data: bytes
 
 
-def packets(serial_port, stop) -> Iterator[Packet | None]:
+class SerialReader(Protocol):
+    @property
+    def in_waiting(self) -> int: ...
+
+    def read(self, size: int = 1) -> bytes: ...
+
+
+def packets(
+    serial_port: SerialReader, stop: threading.Event
+) -> Iterator[Packet | None]:
     buffer = bytearray()
     while not stop.is_set():
         buffer.extend(serial_port.read(min(65536, serial_port.in_waiting or 1)))

@@ -21,13 +21,14 @@ calculates a Fast Fourier Transform spectrum, and reports acquisition statistics
 
 - `firmware/firmware.ino` - firmware setup and acquisition-mode orchestration
 - `firmware/config.h` - compile-time experiment settings and derived values
+- `firmware/acquisition_logic.h` - sample interval accounting
 - `firmware/protocol.h/.cpp` - binary packet header serialization
 - `firmware/peripherals.h/.cpp` - timer, ADC, and UART initialization
 - `firmware/.vscode/arduino.json` - Arduino VS Code board and port settings
 - `scope.py` - Python application entry point
 - `balancoscopio/` - Python CLI configuration, packet decoding, acquisition
   state, signal analysis, and plotting modules
-- `tests/` - Python protocol and analysis tests
+- `tests/` - Python tests and native C++ firmware tests
 - `pyproject.toml` - Python dependencies
 - `uv.lock` - locked Python environment
 
@@ -96,6 +97,19 @@ make compile FQBN=arduino:avr:nano:cpu=atmega328
 The checked-in VS Code Arduino configuration also targets ATmega328P Nano
 boards, but its port setting may need to be updated in
 `firmware/.vscode/arduino.json`.
+
+### Firmware tests
+
+Run the host-native firmware unit tests with:
+
+```sh
+make test-firmware
+```
+
+These tests cover packet header encoding/checksums and sample interval
+accounting. They run without an Arduino board and do not measure hardware
+timing. `make compile` separately checks that the firmware builds for the
+target board.
 
 You can also use the Arduino IDE: open `firmware/firmware.ino`, select
 **Arduino Nano**, processor **ATmega328P**, choose the serial port, and upload.

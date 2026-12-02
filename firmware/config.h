@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Arduino.h>
+#include <stdint.h>
 
 constexpr bool BURST = true;
 constexpr uint16_t PRESCALER = 16;
