@@ -13,6 +13,7 @@ calculates a Fast Fourier Transform spectrum, and reports acquisition statistics
 - Burst or continuous acquisition modes
 - 1 MHz UART transport
 - Time-domain voltage plot
+- Software edge trigger with adjustable time and voltage ranges
 - Frequency-domain FFT plot with interpolated peak frequency
 - Packet sequence, timing, jitter, and checksum diagnostics
 - Configurable reference voltage, window size, frequency limit, port, and baud rate
@@ -27,7 +28,7 @@ calculates a Fast Fourier Transform spectrum, and reports acquisition statistics
 - `firmware/.vscode/arduino.json` - Arduino VS Code board and port settings
 - `scope.py` - Python application entry point
 - `balancoscopio/` - Python CLI configuration, packet decoding, acquisition
-  state, signal analysis, and plotting modules
+  state, signal analysis, trigger selection, and plotting modules
 - `tests/` - Python tests and native C++ firmware tests
 - `pyproject.toml` - Python dependencies
 - `uv.lock` - locked Python environment
@@ -127,6 +128,16 @@ uv run python scope.py
 
 The application uses `/dev/cu.usbserial-10` by default on macOS. Pass
 `--port` to override it.
+
+### Trigger and display controls
+
+The time-domain display uses a software trigger on the received samples. It
+starts on a rising edge at half the ADC reference voltage, with the trigger
+point one-quarter of the way from the left edge. Use the GUI controls to adjust
+the trigger level, select rising or falling edges, and change the displayed
+time window and voltage range. If no qualifying edge is available, the
+waveform holds its last triggered trace while the spectrum and acquisition
+statistics continue updating.
 
 On macOS, serial devices commonly appear as `/dev/cu.usbserial-*` or
 `/dev/cu.usbmodem*`. On Linux, they are usually `/dev/ttyUSB0` or
