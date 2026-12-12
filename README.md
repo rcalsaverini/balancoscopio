@@ -1,5 +1,7 @@
 # Balançoscópio
 
+**Maturity: Experimental.** A learning-oriented hardware and software prototype; not calibrated laboratory instrumentation.
+
 Balançoscópio is a compact oscilloscope and spectrum analyzer built from an
 Arduino Nano/ATmega328P and a Python host application.
 
@@ -32,6 +34,10 @@ calculates a Fast Fourier Transform spectrum, and reports acquisition statistics
 - `tests/` - Python tests and native C++ firmware tests
 - `pyproject.toml` - Python dependencies
 - `uv.lock` - locked Python environment
+
+## Measurement limitations
+
+The ADC provides 8-bit samples and a configurable reference voltage; achievable bandwidth depends on sampling rate and analog input conditioning. FFT peak estimates and trigger behavior are software-derived. Do not connect mains, unknown voltages or signals outside the Arduino input ratings directly to A0.
 
 ## Hardware
 
